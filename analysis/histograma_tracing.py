@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 
 # ==========================================================
 # 1. Leitura e Preparação dos Dados (Tracing)
@@ -30,6 +31,12 @@ observados = df[df["Result"] == "Observed Flaky Test"].copy()
 # Dados do Boxplot (AVG) - Excluindo os 0.0
 passed_avg = observados[observados["Passed AVG"] > 0]["Passed AVG"].dropna()
 failed_avg = observados[observados["Failed AVG"] > 0]["Failed AVG"].dropna()
+
+# Verificação
+print(f"{'Coluna':<12} | {'Total':>5} | {'NaN':>3} | {'Zeros':>5} | {'> 0':>3} | Menor valor (bytes)")
+for coluna in ["Passed AVG", "Failed AVG"]:
+    s = observados[coluna]
+    print(f"{coluna:<12} | {len(s):>5} | {s.isna().sum():>3} | {(s == 0).sum():>5} | {(s > 0).sum():>3} | {s[s > 0].min():.0f}")
 
 # Dados do Histograma (SD) - Todos os 104 testes (incluindo 0.0)
 passed_sd = observados["Passed SD"].dropna()
@@ -69,6 +76,18 @@ def plot_boxplot_log(ax, dado, titulo, cor, ylim=None):
         ax.set_ylim(ylim)
     ax.grid(axis="y", linestyle="--", alpha=0.4)
 
+    # Caixa suplementar com Median e Mean
+    mediana = dado.median()
+    media = dado.mean()
+    handles = [
+        Line2D([0], [0], color="black", linewidth=2.0,
+               label=f"Median = {mediana:,.2f}"),
+        Line2D([0], [0], marker='D', color='w', markerfacecolor='yellow',
+               markeredgecolor='black', markersize=7,
+               label=f"Mean = {media:,.2f}"),
+    ]
+    ax.legend(handles=handles, fontsize=10, loc="upper right", framealpha=0.9)
+
 # ==========================================================
 # FUNÇÃO 2: HISTOGRAMA COM EIXO X FORMATADO (SD)
 # ==========================================================
@@ -99,8 +118,8 @@ def plot_scientific_histogram(ax, dado, titulo, cor):
                     ha="center", va="bottom", fontsize=10, fontweight="bold")
 
     # Média e Mediana
-    ax.axvline(dado.median(), color="black", linewidth=2.0, linestyle="-", label=f"Median = {dado.median():,.2g}")
-    ax.axvline(dado.mean(), color="red", linewidth=2.0, linestyle="--", label=f"Mean = {dado.mean():,.2g}")
+    ax.axvline(dado.median(), color="black", linewidth=2.0, linestyle="-", label=f"Median = {dado.median():,.2f}")
+    ax.axvline(dado.mean(), color="red", linewidth=2.0, linestyle="--", label=f"Mean = {dado.mean():,.2f}")
 
     # Títulos e Eixos
     ax.set_title(titulo, pad=15, fontsize=14, fontweight="bold")
@@ -109,7 +128,7 @@ def plot_scientific_histogram(ax, dado, titulo, cor):
     
     ax.set_ylim(0, max(contagens) * 1.25)
     ax.grid(axis="y", linestyle=":", alpha=0.6)
-    ax.legend(fontsize=10, loc="upper right", framealpha=0.9)
+    ax.legend(fontsize=10, loc="upper right", framealpha=0.9, borderpad=0.9, handlelength=2.5)
 
     # Anotação de Zeros Exatos
     pct_zero = 100 * (dado == 0).sum() / len(dado)
